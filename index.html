@@ -89,8 +89,8 @@ nav .go{width:58px;height:58px;border-radius:16px;margin-top:-14px;background:va
 .hs .bk{flex:none;width:96px}
 .pbar{height:5px;background:var(--surf2);border-radius:3px;overflow:hidden}.pbar>i{display:block;height:100%;background:var(--acc);border-radius:3px}
 /* notes */
-.cols{column-count:2;column-gap:10px}
-.nc{break-inside:avoid;margin-bottom:10px;border-radius:12px;padding:13px 13px 11px;text-align:left;display:block;width:100%;border:1px solid var(--insb);position:relative;background:var(--ins)}
+.cols{display:flex;gap:10px;align-items:flex-start}.cols>.col{flex:1;min-width:0}
+.nc{margin-bottom:10px;border-radius:12px;padding:13px 13px 11px;text-align:left;display:block;width:100%;border:1px solid var(--insb);position:relative;background:var(--ins)}
 .pn{margin-bottom:24px}
 .rd{background:var(--ins);border:1px solid var(--insb);border-radius:14px;padding:16px;margin-bottom:24px}
 .rd .meta{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
@@ -307,7 +307,7 @@ function vBook(){
   ${f?`<div class="sm" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">Ritmo de <b>${f.pph.toFixed(0)} ${U(b).ph}</b>. Neste ritmo, termina em cerca de <b>${f.days} dias</b>.</div>`:''}</div>
   <div class="row" style="gap:12px"><div class="card grow"><div class="xs">${b.un==='l'?'Localizações':'Páginas'}</div><div class="big" style="font-size:30px;margin-top:6px">${b.pg}</div></div>
   <div class="card grow"><div class="xs">Sua nota</div><div class="row" style="margin-top:8px">${[1,2,3,4,5].map(i=>`<button class="star ${b.rating>=i?'on':''}" data-a="rate" data-v="${i}" aria-label="${i} estrelas">${ic('star')}</button>`).join('')}</div></div></div>`;
- else if(S.bt==='insights')body=ns.length?`<div class="cols">${ns.map(n=>noteCard(n)).join('')}</div>`:`<p class="mut sm" style="padding:20px 0">Nenhum insight deste livro ainda.</p>`;
+ else if(S.bt==='insights')body=ns.length?mkCols(ns):`<p class="mut sm" style="padding:20px 0">Nenhum insight deste livro ainda.</p>`;
  else body=ss.length?'<p class="sm mut" style="margin-bottom:10px">Toque num registro para editar ou excluir.</p>'+ss.map(s=>`<button class="card row sp" data-a="editSess" data-id="${s.id}" style="margin-bottom:8px;width:100%;text-align:left"><div><div style="font-weight:500">${esc(s.name)}</div><div class="sm mut">${dfmt(s.ts)} · ${hhmm(s.ts)}${s.man?' · timer externo':''}</div></div><div style="text-align:right"><div class="ser" style="font-size:18px">${fmtMin(s.min)}</div><div class="sm mut">${nU(b,s.pages)}</div></div></button>`).join(''):`<p class="mut sm" style="padding:20px 0">Nenhuma sessão registrada.</p>`;
  return `<div class="top"><button class="ib" data-a="back" aria-label="Voltar">${ic('back')}</button><select id="stsel" data-i="status" style="width:auto;height:36px;padding:0 12px;border-radius:18px;font-size:13px"><option value="quero" ${b.st==='quero'?'selected':''}>Quero ler</option><option value="lendo" ${b.st==='lendo'?'selected':''}>Lendo</option><option value="lido" ${b.st==='lido'?'selected':''}>Lido</option></select><div class="row" style="gap:6px"><button class="ib" data-a="editBook" aria-label="Editar livro">${ic('pen')}</button><button class="ib" data-a="delBook" aria-label="Remover livro">${ic('trash')}</button></div></div>
  <div style="display:flex;justify-content:center;margin:4px 0 16px"><div style="width:150px">${coverHTML(b)}</div></div>
@@ -320,7 +320,9 @@ function filteredNotes(){
  const q=norm(S.ins.q.trim()),f=S.ins.f;
  return D.notes.filter(n=>(f==='todos'||(f==='fav'?n.fav:f.startsWith('b:')?n.bid===f.slice(2):n.tags.includes(f.slice(2))))&&(!q||norm(n.t+' '+n.x+' '+n.tags.join(' ')+' '+book(n.bid).t).includes(q))).sort((a,b)=>b.ts-a.ts);
 }
-function insList(){const ns=filteredNotes();return ns.length?`<div class="cols">${ns.map(n=>noteCard(n)).join('')}</div>`:`<p class="mut sm" style="padding:24px 0;text-align:center">Nenhum insight encontrado.</p>`}
+function mkCols(ns){const c=[[],[]];ns.forEach((n,i)=>c[i%2].push(`<div data-o="${i}">${noteCard(n)}</div>`));return `<div class="cols"><div class="col">${c[0].join('')}</div><div class="col">${c[1].join('')}</div></div>`}
+function masonry(){document.querySelectorAll('.cols').forEach(w=>{const cs=w.children;if(cs.length!==2)return;const it=[...w.querySelectorAll('[data-o]')].sort((a,b)=>a.dataset.o-b.dataset.o);it.forEach(x=>x.remove());let h=[0,0];it.forEach(x=>{const k=h[1]<h[0]?1:0;cs[k].appendChild(x);h[k]+=x.offsetHeight})})}
+function insList(){const ns=filteredNotes();return ns.length?mkCols(ns):`<p class="mut sm" style="padding:24px 0;text-align:center">Nenhum insight encontrado.</p>`}
 function vInsights(){
  const fav=D.notes.filter(n=>n.fav).length,tagC={};D.notes.forEach(n=>n.tags.forEach(t=>tagC[t]=(tagC[t]||0)+1));
  const tags=Object.entries(tagC).sort((a,b)=>b[1]-a[1]).slice(0,8);
@@ -600,7 +602,7 @@ function overlay(){
  b|id livro · n|id insight · s|id sessão · k|a|b ligação · cfg|goal meta · c|id capa (arquivo separado).
  Ao salvar, os campos desconhecidos de um registro são mantidos (versão antiga não apaga campo novo).
  Chaves com prefixo desconhecido nunca são apagadas por esta versão. */
-const VER='v6',KNOWN=/^(b|n|s|k|cfg)\|/,KNOWNC=/^c\|/;
+const VER='v7',KNOWN=/^(b|n|s|k|cfg)\|/,KNOWNC=/^c\|/;
 const IDB={
  open(){return this._o||(this._o=new Promise((ok,no)=>{const r=indexedDB.open('lombada',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))},
  async get(k){const db=await this.open();return new Promise((ok,no)=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})},
@@ -697,7 +699,7 @@ function render(){
  const nav=showNav?`<nav aria-label="Principal"><button class="${v==='home'?'on':''}" data-a="go" data-v="home" aria-label="Início">${ic('home')}</button><button class="${v==='shelf'?'on':''}" data-a="go" data-v="shelf" aria-label="Estante">${ic('shelf')}</button><button class="go" data-a="readNow" aria-label="Ler agora">${ic('book').replace('class="ic ','class="ic " style="width:26px;height:26px" data-z="')}</button><button class="${v==='insights'?'on':''}" data-a="go" data-v="insights" aria-label="Insights">${ic('bulb')}</button><button class="${v==='stats'?'on':''}" data-a="go" data-v="stats" aria-label="Relatórios">${ic('stats')}</button></nav>`:'';
  const act=document.activeElement,keep=act&&act.id,pos=act&&act.selectionStart;
  const sc=$('main')?$('main').scrollTop:0,scv=S._v===v;
- $('#app').innerHTML=body+nav+overlay()+(S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:'');
+ $('#app').innerHTML=body+nav+overlay()+(S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:'');masonry();
  const nch=v==='note'&&S._nid!==S.nid;S._nid=S.nid;
  S._v=v;if(scv&&$('main'))$('main').scrollTop=sc;if(nch&&scv&&$('main'))$('main').classList.add('nin');
  if(keep&&$('#'+keep)){$('#'+keep).focus();try{$('#'+keep).setSelectionRange(pos,pos)}catch(e){}}
@@ -790,7 +792,7 @@ const A={
 document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');if(!t)return;const f=A[t.dataset.a];if(f){f(t,ev);save()}});
 document.addEventListener('input',ev=>{
  const t=ev.target,i=t.dataset.i;if(!i)return;const v=t.value;save();
- if(i==='insq'){S.ins.q=v;$('#inslist').innerHTML=insList()}
+ if(i==='insq'){S.ins.q=v;$('#inslist').innerHTML=insList();masonry()}
  else if(i==='relq'){S.relq=v;render()}
  else if(i==='addq'){S.addf.q=v;lookup(v)}
  else if(i.startsWith('af_')){S.addf[i.slice(3)]=v}
@@ -812,6 +814,7 @@ document.addEventListener('change',ev=>{
  else if(i==='showAll'){S.showAll=t.checked;render()}
  else if(i==='cover'&&t.files[0])compress(t.files[0],(d,kb)=>{S.addf.cover=d;S.addf.kb=kb;render()});
 });
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(masonry);
 const setH=()=>document.documentElement.style.setProperty('--H',window.innerHeight+'px');setH();addEventListener('resize',setH);addEventListener('orientationchange',()=>setTimeout(setH,300));
 $('#impf').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importAll(f)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(svT)flush();if(CFG){clearTimeout(SYN.timer);syncNow()}}else if(CFG)syncNow()});
